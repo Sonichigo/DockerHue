@@ -1,0 +1,9 @@
+# build outputs
+services/rust/target/
+services/java/*.class
+services/web/node_modules/
+.DS_Store
+
+# local secrets (make up creates it)
+.env
+__pycache__/

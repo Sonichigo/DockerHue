@@ -1,16 +1,66 @@
+name: dockerhue
+
+# Every service inherits the same runtime hardening, enforced by
+# policy/compose.rego (CMP004-CMP007).
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 128m
+  pids_limit: 64
+
+x-colour: &colour
+  <<: *hardened
+  labels:
+    dockerhue.role: colour
+
 services:
   go:
+    <<: *colour
     build: ./services/go
   python:
+    <<: *colour
     build: ./services/python
   node:
+    <<: *colour
     build: ./services/node
   rust:
+    <<: *colour
     build: ./services/rust
+  java:
+    <<: *colour
+    build: ./services/java
+    mem_limit: 256m   # JVM headroom; the heap is capped at 75% of this
+  php:
+    <<: *colour
+    build: ./services/php
+
+  # Runtime policy engine (OPA). Built from the repo root so it ships the same
+  # policy/runtime.rego that `make policy-test` tests. Not reachable from the host.
+  policy:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: services/policy/Dockerfile
+    labels:
+      dockerhue.role: policy
+
   web:
+    <<: *hardened
     build: ./services/web
+    labels:
+      dockerhue.role: gateway
     environment:
-      HUE_SERVICES: go,python,node,rust
+      HUE_SERVICES: go,python,node,rust,java,php
+      POLICY_URL: http://policy:8080/v1/data/runtime/decision
+      # Secrets come from .env (make up creates one with a random token).
+      # CMP010 rejects any literal value here.
+      ADMIN_TOKEN: ${DOCKERHUE_ADMIN_TOKEN:-}
+      MCP_TOKEN: ${DOCKERHUE_MCP_TOKEN:-}
+      ALLOWED_ORIGINS: ${DOCKERHUE_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
     ports:
       - "8080:8080"
-    depends_on: [go, python, node, rust]
+    depends_on: [policy, go, python, node, rust, java, php]

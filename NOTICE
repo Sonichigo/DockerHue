@@ -1,0 +1,13 @@
+dockerhue
+Copyright 2026 Animesh Pathak
+
+Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
+
+The live denial flash, hash-routed audience page and token-protected admin
+trigger are inspired by polyhue (https://github.com/bnallapeta/polyhue,
+Apache-2.0, by Bharath Nallapeta). dockerhue reimplements them on Docker
+containers and an OPA server; it contains no polyhue code.
+
+At runtime dockerhue builds on, but does not redistribute, Docker Official
+Images, Google distroless images, and Open Policy Agent
+(https://www.openpolicyagent.org, Apache-2.0).
